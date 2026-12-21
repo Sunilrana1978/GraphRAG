@@ -23,6 +23,55 @@ All stages write to the same database, so queries combine vector, full-text and 
 **Performance targets:** see the PRD. All figures, model behaviour and Spanner query patterns in this document are design assumptions until Phase 0 verifies them.
 
 
+### Detailed data flow
+
+```mermaid
+flowchart TD
+  subgraph L["1. Document landing and ACL events"]
+    GCS["Cloud Storage bucket (PDF, DOCX, HTML, MD)"]
+    FEED["Permission / ACL change feed"]
+  end
+  subgraph I["2. Dual-mode ingestion and sync"]
+    BULK["Bulk backfill: Cloud Run jobs + Vertex AI Batch Inference (50% off)"]
+    INC["Incremental (under 1 h): GCS notifications, Pub/Sub, Cloud Run service"]
+    ACL["ACL sync job: batched updates (under 15k mutations per commit) across 6 tables"]
+    ROUTER{"Tiered parser router (benchmark in Phase 0)"}
+    P1["BS4 (HTML) + Docling do_ocr=False (digital PDF/DOCX) + page-level visual fallback"]
+    P2["Gemini 3.5 Flash-Lite (visual or scanned PDFs, DOCX diagrams)"]
+    S1["Stage 1: content-addressed chunker (under 1,900 tok) + gemini-embedding-001 (regional)"]
+    Q["Pub/Sub Stage 2 queue (changed chunk IDs only)"]
+    S2["Stage 2: YAML ontology + gemini-3.5-flash extract + top-3 / 40-pair batched merge"]
+    S3["Stage 3: 2-level hierarchical Leiden (default) or Data Boost ModularityClustering (paid tier)"]
+  end
+  subgraph DB["3. Unified store: Spanner Graph (Enterprise edition)"]
+    FTS["Full-text search indexes (chunk and entity name)"]
+    TBL["12 relational tables, including DocumentAcl, merge audit and tombstones"]
+    VEC["ScaNN vector indexes (STORING acl_groups)"]
+    PG["Virtual property graph (KnowledgeGraph, ISO GQL)"]
+  end
+  subgraph SV["4. Serving path (Cloud Run A2A + REST, regional)"]
+    CL["Gemini Enterprise / A2A client (3LO OAuth) / REST client"]
+    AUTH["A2AJWTAuthMiddleware: IAM + Bearer RS256/ES256 JWKS, ContextVar"]
+    AG["ADK agent: ACL and part-strip callbacks, gemini-3.5-flash"]
+    TOOL["search_knowledge_graph tool: local 2-hop, global communities, vector backout"]
+  end
+  GCS --> BULK
+  GCS --> INC
+  FEED --> ACL
+  BULK --> ROUTER
+  INC --> ROUTER
+  ROUTER -->|"HTML, digital PDF, DOCX"| P1
+  ROUTER -->|"Visual or scanned PDF, diagrams"| P2
+  P1 --> S1
+  P2 --> S1
+  S1 --> Q --> S2
+  S1 --> DB
+  S2 --> DB
+  ACL --> DB
+  S3 <--> DB
+  CL --> AUTH --> AG --> TOOL --> DB
+```
+
 ### Component choices
 
 | Layer | Choice (proposed) | Why, and what Phase 0 must confirm |
