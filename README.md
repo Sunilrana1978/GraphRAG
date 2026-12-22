@@ -66,6 +66,7 @@ These are design targets. **None has been measured with this code.**
 ├── GraphRAG on Google Cloud PRD.md     # Product requirements
 ├── GraphRAG on Google Cloud TDD.md     # Technical design, DDL, SQL/GQL and security model
 ├── GraphRAG on Google Cloud Implementation Plan.md
+├── graphrag-tdd-explorer.html          # Interactive walkthrough (open in a browser; figures not re-measured)
 ├── Dockerfile / Dockerfile.ingest      # Serving image / ingestion image
 ├── deploy_cloudrun_a2a.sh              # Serving deployment
 ├── deploy_cloudrun_ingest.sh           # Ingestion deployment

@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GraphRAG on Google Cloud — TDD Explorer</title>
+<style>
+:root{--blue:#1a73e8;--red:#c5221f;--yellow:#b06000;--green:#188038;--purple:#7b4cd8;--ink:#202124;--mute:#5f6368;--line:#e3e6ea;--bg:#f8f9fa}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.5 Roboto,system-ui,-apple-system,sans-serif;padding:16px}
+code,pre,.mono{font-family:'Roboto Mono',ui-monospace,Menlo,monospace;font-size:12px}
+h2{font-size:15px;margin:2px 0 10px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.top{border-top:3px solid;border-image:linear-gradient(90deg,#4285f4 25%,#ea4335 25% 50%,#fbbc04 50% 75%,#34a853 75%) 1}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.between{justify-content:space-between}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+.badge{display:inline-block;border-radius:6px;padding:1px 8px;font-size:11px;font-weight:600;background:#e8f0fe;color:var(--blue)}
+.g{background:#e6f4ea;color:var(--green)}.y{background:#fef0d5;color:var(--yellow)}.r{background:#fce8e6;color:var(--red)}.p{background:#f1e9fd;color:var(--purple)}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.03em;color:var(--blue);text-transform:uppercase}
+.mute{color:var(--mute)}
+button,select{font:inherit;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;color:var(--ink)}
+button.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+button:disabled{opacity:.4;cursor:default}
+.bar{height:3px;background:var(--line);margin:12px 0 8px}.bar i{display:block;height:100%;background:var(--blue);transition:width .25s}
+.panel{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#fff;min-width:0}
+pre{margin:6px 0 0;overflow:auto;background:#fbfcfd;border:1px solid var(--line);border-radius:6px;padding:8px 10px;white-space:pre}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.scroll{overflow-x:auto}
+.vec{display:flex;gap:4px;align-items:flex-end;height:22px;margin:8px 0 2px}
+.vec i{flex:1;background:#4285f4}.vec i.neg{background:#c5533f}
+.chunk{cursor:pointer;margin-bottom:8px}.chunk.on{border:2px solid var(--green)}
+.note{font-size:11px;color:var(--mute);border-left:3px solid #fbbc04;padding:4px 8px;margin-top:8px;background:#fffaf0}
+#canvasWrap{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:12px}
+@media(max-width:900px){#canvasWrap{grid-template-columns:1fr}}
+svg text{font-family:Roboto,system-ui,sans-serif}
+#inspector{overflow-wrap:anywhere}.node{cursor:pointer}.dim{opacity:.22}
+.schema{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));align-items:start}
+.tbl{border:1px solid;border-radius:8px;overflow:hidden;cursor:pointer;background:#fff}
+.tbl header{display:flex;justify-content:space-between;padding:5px 10px;font-weight:700;font-size:12px}
+.tbl div{display:flex;justify-content:space-between;gap:8px;padding:3px 10px;font:11px ui-monospace,Menlo,monospace}
+.tbl div span:last-child{color:var(--mute)}
+.tbl.b{border-color:#8ab4f8}.tbl.b header{background:#e8f0fe}
+.tbl.g{border-color:#81c995}.tbl.g header{background:#e6f4ea}
+.tbl.y{border-color:#fdd663}.tbl.y header{background:#fef7e0}
+.tbl.p{border-color:#c5a8f5}.tbl.p header{background:#f1e9fd}
+.tbl.b,.tbl.g,.tbl.y,.tbl.p{color:var(--ink);background:#fff}
+</style>
+</head>
+<body>
+
+<div class="card top">
+  <div class="row between">
+    <div class="row">
+      <b style="font-size:17px">GraphRAG on Google Cloud — Reference Architecture &amp; 11-Table Spanner Graph</b>
+      <span class="badge">Spanner Graph Enterprise</span><span class="badge g">Phases 0–3 + A2A Verified Live</span><span class="badge y">Illustrative Walkthrough + Measured Metrics</span>
+    </div>
+    <div class="row"><button id="prev">← Previous</button><button id="next" class="on">Next Stage →</button></div>
+  </div>
+  <div class="mute">Step through how documents flow from <b>Cloud Storage</b> through <b>Locked Tiered Parsing</b>, <b>Content-Addressed Chunking &amp; Embeddings</b>, <b>Top-3 Batched Entity Resolution</b>, <b>Hierarchical Leiden Versioned Communities</b>, all <b>11 Spanner Tables</b>, and <b>Cloud Run A2A + REST ADK Serving</b> (Gemini Enterprise 3LO OAuth).</div>
+  <div class="row" style="margin-top:8px">
+    <code class="badge" style="background:#f1f3f4;color:var(--ink)">Ref Benchmark: ~180 PDF pgs · ~616 chunks · ~1,610 entities · ~2,800 edges · 53 communities</code>
+    <code class="badge g">Local p50 237ms / e2e p95 6.96s · Global p50 185ms / e2e p95 7.02s · 0% ACL leaks · 33/33 tests</code>
+  </div>
+  <div class="note">The metrics and “verified” labels on this page are carried over from the original design walkthrough. They have not been re-measured against the code in this repository.</div>
+  <div class="bar"><i id="progress"></i></div>
+  <div class="row" id="tabs"></div>
+</div>
+
+<div class="card" id="stage"></div>
+
+<div class="card">
+  <div class="row between">
+    <div><b>Spanner Graph Canvas — Lexical Graph + Non-Sensitive Entities + Versioned Communities</b> <span class="badge" id="stageNo"></span>
+      <div class="mute">Illustrative simulation. Click any node to highlight its direct edges and inspect its Spanner row &amp; ACL-filtered mentions.</div></div>
+    <div class="row" id="layers"></div>
+  </div>
+  <div id="canvasWrap">
+    <div class="panel scroll"><svg id="graph" viewBox="0 0 1040 620" style="width:100%;min-width:700px"></svg>
+      <div class="row mute" style="font-size:11px"><span style="color:#1a73e8">—</span> PART_OF (Chunk → Doc, aliased) <span>—</span> MENTIONED_IN (Entity → Chunk + chunk-scoped description) <span style="color:#d29922">—</span> RELATED_TO (Interleaved Entity → Entity) <span style="color:#7b4cd8">┄</span> HAS_MEMBER (Community → Entity) <span style="color:#c5221f">□</span> ACL Blocked</div></div>
+    <div class="panel" id="inspector"></div>
+  </div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const acl=list=>list.map(g=>`<span class="badge ${g==='procurement'?'g':g==='security'?'r':''}">${g}</span>`).join(' ');
+const vec=vals=>`<div class="vec">${vals.map(v=>`<i class="${v<0?'neg':''}" style="height:${Math.max(3,Math.abs(v)*22)}px"></i>`).join('')}</div>`;
+const VEC=[.64,.16,-.54,.48,.31,-.2,.72,-.4,.55,.12,-.66,.5,.7,-.3,.6,-.18];
+
+const CHUNKS=[
+ {id:'c_01',doc:'doc_01',page:1,path:'1 > Parties & Scope',tok:34,acl:['legal','procurement'],tokens:['acme','master','services','helios','database','hosting'],
+  text:'Acme Corp enters into this Master Services Agreement with Helios Cloud Ltd (Supplier) for managed database hosting across EMEA regions.'},
+ {id:'c_02',doc:'doc_01',page:8,path:'3 > 3.2 > Compliance',tok:38,acl:['legal','procurement'],tokens:['suppliers','comply','policy','zero-trust','retention','termination'],
+  text:'All suppliers under this agreement must comply with Policy X (Zero-Trust Data Retention). Material breach of Policy X triggers a 30-day termination notice.'},
+ {id:'c_03',doc:'doc_02',page:2,path:'2 > 2.1 > Encryption',tok:41,acl:['legal','security'],tokens:['policy','amendment','encryption','cmek','databases','helios'],
+  text:'Policy X is amended by Amendment 4, mandating customer-managed encryption keys (CMEK) on all EU-hosted databases operated by Helios Cloud and Nordic Data Systems.'},
+ {id:'c_04',doc:'doc_02',page:3,path:'2 > 2.1 > 2.2 > Audit Schedule',tok:26,acl:['legal','security'],tokens:['compliance','audits','amendment','quarterly','security'],
+  overlap:'…operated by Helios Cloud and Nordic Data Systems.',text:'Compliance audits for Amendment 4 are conducted quarterly by Internal Security.'}
+];
+
+/* ---------- Stages ---------- */
+let stage=0, chunkSel='c_02', tableFilter='All', trace='both', qmode='local', role='legal';
+const TABS=['Landing & Tiered Parsing','Chunking & Embeddings','Entities & ACL Isolation','Versioned Communities','11 Spanner Tables & Rows','Unified Lexical Graph','Hybrid Retrieval & ADK'];
+const head=(eyebrow,title,color)=>`<div class="eyebrow" style="color:${color||'var(--blue)'}">${eyebrow}</div><h2>${title}</h2>`;
+
+function s1(){return head('LLD Stage 1 · GCS Landing, Event/Delete Guards &amp; Locked Tiered Parsing','Event-Aware Ingestion + Phase 0 Locked Tiered Parser Router (Document AI Skipped for v1)')+
+`<span class="badge g">Locked from 181-Page Live Benchmark (7.2x–14.3x Cheaper)</span>
+<div class="panel" style="margin:10px 0"><b>Reference Phase 0 Parser Routing (Multi-Format Benchmark: ~180 PDF pages + DOCX w/ Diagrams + HTML)</b>
+<div class="grid" style="margin-top:8px">
+<div class="panel" style="border-left:3px solid var(--green)"><b style="color:var(--green)">BS4 (HTML $0) &amp; Docling do_ocr=False ($0)</b><div>BS4 kept all HTML headings (<code>trafilatura</code> stripped them). Docling cleanly repeated merged PDF table headers (<code>pymupdf4llm</code> garbled cells).</div></div>
+<div class="panel" style="border-left:3px solid var(--yellow)"><b style="color:var(--yellow)">Page-Level &amp; DOCX Visual Fallback (~$0.0014/pg)</b><div><code>gemini-3.5-flash-lite</code> runs ONLY on embedded-image digital PDF pages (~$0.003 for 2 rasterized schedule pages) &amp; DOCX <code>word/media/*</code> diagrams ($0.004/doc).</div></div>
+<div class="panel" style="border-left:3px solid var(--blue)"><b style="color:var(--blue)">Gemini 3.5 Flash-Lite Visual PDFs ($1.39/1k online)</b><div>12-pg parallel batches, <code>thinking_budget=0</code> ($0.70/1k Batch) — <b>7.2x–14.3x cheaper</b> than Document AI ($10/1k, skipped for v1) with diagram comprehension.</div></div>
+</div>
+<div style="margin-top:8px"><b>Verified Live Lifecycle Guards (8/8 Passed):</b> <code>OBJECT_DELETE</code> uses <code>gen &gt;= stored</code> + tombstone <code>(deleted_at = CURRENT_TIMESTAMP(), acl_groups = ARRAY&lt;STRING&gt;[])</code> blocking stale finalize resurrection; <code>force_reparse=True</code> + content-addressed diff skipped 98% of unchanged chunks during a 48-page PDF visual refresh.</div></div>
+<div class="grid">
+<div class="panel" style="border-top:3px solid var(--green)"><div class="row between"><b>Vendor_Master_Agreement_2026.pdf</b><span class="badge">doc_01</span></div>
+<div class="mute">Digital PDF (embedded text layer) · 14 pages · gen 1734521001</div>
+<div><span class="badge g">Docling (No-Egress Cloud Run Job)</span> Compute-only (benchmark CPU/RAM in Phase 0)</div><div>ACL: ${acl(['legal','procurement'])}</div>
+<pre style="white-space:pre-wrap">SECTION 1 — PARTIES &amp; SCOPE
+${CHUNKS[0].text}
+
+SECTION 3.2 — COMPLIANCE &amp; TERMINATION
+${CHUNKS[1].text}</pre></div>
+<div class="panel" style="border-top:3px solid var(--yellow)"><div class="row between"><b>Policy_X_Amendment_2026.pdf</b><span class="badge">doc_02</span></div>
+<div class="mute">Scanned PDF (image-only pages) · 4 pages · gen 1734521944</div>
+<div><span class="badge y">Gemini Flash Multimodal (or Document AI strict OCR)</span> Benchmark token cost &amp; OCR fidelity vs. Document AI ($10/1k pages) in Phase 0</div><div>ACL: ${acl(['legal','security'])}</div>
+<pre style="white-space:pre-wrap">SECTION 2.1 — ENCRYPTION MANDATE
+${CHUNKS[2].text}
+
+SECTION 2.2 — AUDIT SCHEDULE
+${CHUNKS[3].text}</pre></div></div>`;}
+
+function s2(){const c=CHUNKS.find(x=>x.id===chunkSel);
+const shift=CHUNKS.indexOf(c), v=VEC.map((_,i)=>VEC[(i+(shift-1)*3+16)%16]);
+return head('LLD Stage 1 · Content-Addressed Chunking &amp; Vectorization','Diff Changed Chunks Only → 768-dim Embeddings + Full-Text Tokens','var(--green)')+
+`<span class="badge">Regional Shared Pool (237ms p50) · 420 tok / &lt;1,900 cap · Batch embeddings</span>
+<div class="grid" style="margin-top:10px"><div><div class="mono mute">CLICK ANY CHUNK (PK: (DOC_ID, CHUNK_ID) INTERLEAVED IN DOCUMENT; HARD &lt;2,048-TOK CAP)</div>
+${CHUNKS.map(x=>`<div class="panel chunk ${x.id===chunkSel?'on':''}" data-chunk="${x.id}"><div class="row between"><span><code><b>(${x.doc}, ${x.id})</b></code> · p.${x.page}</span><span class="mute">${x.path} · <b>${x.tok} tok</b></span></div>${x.overlap?`<span class="badge y">${x.overlap}</span> `:''}${x.text}</div>`).join('')}</div>
+<div class="panel" style="border-top:3px solid var(--green)"><div class="row between"><b>Interleaved Chunk Row: <code style="color:var(--green)">(${c.doc}, ${c.id})</code></b><span class="mute mono">parent_chunk_id: NULL</span></div>
+<p><b>1. Dense Vector — <code>gemini-embedding-001</code></b></p>${vec(v)}<code class="mute">[${v.slice(0,5).join(', ')}, ...]</code> <span class="mute">768-dim FLOAT32 (illustrative)</span>
+<p>Indexed in <code>ChunkEmbeddingIdx</code> with <code>STORING (acl_groups)</code> (verified via live Spanner PROFILE: ACL predicate pushes inside <code>VectorIndexLeafScan</code>). Oversized tables split with repeated Markdown header rows; shared <code>VertexEmbedder</code> pool cut retrieval p50 5.6x (1,517ms → 237ms).</p>
+<p><b>2. Full-Text Search — <code>TOKENIZE_FULLTEXT(text)</code></b></p><div class="row">${c.tokens.map(t=>`<code class="panel" style="padding:1px 8px">${t}</code>`).join('')}</div>
+<p>Inherited ACLs: ${acl(c.acl)}</p><span class="badge g">status: DONE</span></div></div>`;}
+
+function s3(){return head('LLD Stage 2 · Extraction, Auditable Resolution &amp; ACL Isolation','Canonical Non-Sensitive <code>Entity</code> + Chunk-Scoped <code>Mention.description</code>','var(--yellow)')+
+`<div class="grid"><div class="panel" style="border-top:3px solid var(--yellow)"><div class="row between"><b>Structured JSON Output (gemini-3.5-flash global, thinking_budget=0)</b><span class="badge y">YAML Ontology Pack · XML Guard</span></div>
+<pre>{
+  "entities": [
+    {"name": "Policy X", "type": "Policy", "description": "Amended by Amendment 4 to mandate CMEK in EU."},
+    {"name": "Amendment 4", "type": "Policy", "description": "Mandates CMEK encryption on EU-hosted databases."},
+    {"name": "Helios Cloud", "type": "Organization", "description": "EU database operator under Amendment 4."},
+    {"name": "Nordic Data Systems", "type": "Organization", "description": "EU database operator under Amendment 4."}
+  ],
+  "relationships": [
+    {"source": "Policy X", "target": "Amendment 4", "type": "AMENDED_BY", "description": "Policy X amended by Amendment 4."},
+    {"source": "Amendment 4", "target": "Helios Cloud", "type": "APPLIES_TO", "description": "CMEK mandate applies to Helios Cloud."},
+    {"source": "Amendment 4", "target": "Nordic Data Systems", "type": "APPLIES_TO", "description": "CMEK mandate applies to Nordic Data Systems."}
+  ]
+}</pre></div>
+<div class="panel" style="border-top:3px solid var(--blue)"><b>ACL-Safe Entity Merge (Zero Cross-Document Fact Leakage)</b>
+<p><code class="badge">"Helios Cloud Ltd" (doc_01)</code> + <code class="badge y">"Helios Cloud" (doc_02)</code></p>
+<p><b>1. Canonical <code>Entity</code> stays non-sensitive:</b> Stores only name (from least-restricted mention) + type + embedding of <code>name + type</code> — <b>never</b> merged chunk descriptions.</p>
+<p><b>2. Facts stay chunk-scoped in <code>Mention</code>:</b> <code>(e_helios, doc_01, c_02)</code> has <code>[legal, procurement]</code>; <code>(e_helios, doc_02, c_03)</code> has <code>[legal, security]</code>. Procurement callers never read Doc B descriptions.</p>
+<p><b>3. Scalable Top-3 + 40-Pair Batched Merge:</b> Capped candidates to <b>top-3 nearest neighbors/entity</b> at <code>sim &gt;= 0.92</code> with deterministic numeric/tier/antonym guards (blocks <code>Tier 1</code> vs <code>Tier 2</code>, <code>2025</code> vs <code>2026</code>) and batched <b>40 pairs per Flash-Lite call</b> — cutting pair calls <b>680x</b> (<code>13.1s</code>) with audited transactional merges (<code>EntityAlias</code> re-pointed, <code>EntityMergeAudit</code> logged, incoming <code>dst_entity_id</code> updated via <code>RelationshipByDstIdx</code>).</p></div></div>`;}
+
+const SUMMARY='Contracts with EMEA/EU database suppliers (Helios Cloud Ltd, Nordic Data Systems) are governed by Policy X and Amendment 4, requiring Zero-Trust Data Retention, CMEK encryption on EU databases, quarterly security audits, and a 30-day termination clause for material breaches.';
+function s4(){return head('LLD Stage 3 · Active 2-Level Hierarchical Leiden (0.48s, Q=0.7687) + Paid Data Boost Adapter','Blue/Green Versioned Communities with Strict ACL-Intersection &amp; Partitioned DML GC','var(--purple)')+
+`<div class="panel" style="border-top:3px solid var(--purple)"><div class="row between"><b>Community <code style="color:var(--purple)">(v_20261218, comm_01)</code> (Level 0): EU Supplier Compliance &amp; CMEK Mandate</b><span class="badge p">5 linked entities · Exact KNN</span></div>
+<div class="panel" style="margin:8px 0">${SUMMARY}</div>
+<b>Key Findings (<code>Community.key_findings</code>):</b><ul><li>Policy X sets 30-day termination on material breach</li><li>Amendment 4 mandates CMEK on EU databases for Helios &amp; Nordic</li></ul>
+<b>Summary Embedding (queried via exact <code>COSINE_DISTANCE</code> on active version; no ScaNN index needed below ~50k communities)</b>
+${vec([.52,.04,-.24,.51,.14,-.1,.6,-.2,.4,.1,-.35,.45,.12,-.2,.5,-.15])}<code class="mute">[0.52, 0.04, -0.24, 0.51, 0.14, ...]</code> <span class="mute">768-dim FLOAT32 (illustrative)</span>
+<p><b>Live Clustering Finding:</b> Spanner Graph <code>EXPORT DATA ... CALL ModularityClustering(...)</code> requires Data Boost on a paid Enterprise instance (free tier returns <code>400 EXPORT DATA is not supported on free instances</code>). Active 2-level <b>Hierarchical Leiden</b> (<code>igraph + leidenalg</code>) runs in <code>0.48s (Q=0.7687)</code>, publishing 2-level communities in <code>24.6s</code> with Data Boost adapter ready for paid prod tiers.</p>
+<p><b>Strict ACL-Intersection Policy &amp; PDML GC:</b> <code>Community.acl_groups = INTERSECTION(Document.acl_groups) ∪ {ADMIN_CORPUS_GROUP}</code> — never unions ACLs, auto-locking cross-department clusters strictly to <code>[ADMIN_CORPUS_GROUP]</code> (<code>0%</code> leakage across adversarial probes). Atomic <code>GraphMetadata</code> swap + Partitioned DML GC verified <code>0</code> expired rows and zero torn reads across the <code>15s</code> staleness window.</p></div>`;}
+
+/* ---------- Stage 5: schema and rows ---------- */
+const SCHEMA=[
+ [['Document','b','NODE · Tombstone',[['PK doc_id','STRING(64)'],['uri, content_hash, gcs_gen','STR/INT64'],['deleted_at, acl_groups','TS/ARRAY']]],
+  ['DocumentAcl','b','ACL LOOKUP',[['PK acl_group, doc_id','→ Document']]],
+  ['Chunk','g','INTERLEAVED · ScaNN · FTS',[['PK doc_id, chunk_id','IN Document'],['parent_chunk_id, section, pg','STR/INT64'],['text, extraction_status','STRING'],['IX text_tokens (AUTO)','TOKENLIST'],['IX embedding (STORING acl)','FLOAT32[768]'],['embedding_model, updated_at','STR/TS']]]],
+ [['Mention','b','EDGE · MENTIONED_IN',[['PK entity_id, doc_id, chunk_id','FKs'],['description (chunk-scoped!)','STRING(MAX)'],['acl_groups','ARRAY<STR>']]],
+  ['Entity','y','NODE · ScaNN · FTS',[['PK entity_id','STRING(64)'],['IX name, name_tokens, type','Non-sens.'],['IX embedding (name+type only)','FLOAT32[768]'],['acl_groups (union)','ARRAY<STR>']]],
+  ['EntityAlias','y','LOOKUP (No Cascade)',[['PK normalized_name, type → entity_id','FK Entity']]],
+  ['EntityMergeAudit','y','AUDIT LOG (PRD F4)',[['PK merge_id (kept, merged, sim)','STRING']]]],
+ [['Relationship','y','INTERLEAVED · RELATED_TO',[['PK entity_id, rel_id','IN Entity!'],['FK dst_entity_id','→ Entity'],['rel_type, description, conf','STR/FLT64'],['FK (doc_id, source_chunk_id)','→ Chunk'],['acl_groups','ARRAY<STR>']]],
+  ['Community','p','NODE · Exact KNN',[['PK version_id, community_id','Blue/Green'],['level, title, summary, findings','INT/STR'],['acl_groups, embedding[768]','ARR/FLT32']]],
+  ['CommunityMember','p','INTERLEAVED · HAS_MEMBER',[['PK version_id, community_id, entity_id','IN Community']]],
+  ['GraphMetadata','p','ACTIVE POINTER',[['PK meta_key → active_community_version','Atomic Swap']]]]
+];
+const A=['legal','procurement'],B=['legal','security'],ALL=['legal','procurement','security'];
+/* each row starts with its trace: a = c_02 (Doc A), b = c_03 (Doc B), s = shared */
+const ROWS=[
+ ['Document','NODE · Tombstone',['doc_id PK','uri / content_hash','gcs_generation / deleted_at','acl_groups'],[
+  ['a','doc_01','gs://corpus/Vendor_Master_Agreement_2026.pdf · sha256:9f3a...e41c','1734521001 · deleted_at: NULL',A],
+  ['b','doc_02','gs://corpus/Policy_X_Amendment_2026.pdf · sha256:4b1d...7c02','1734521944 · deleted_at: NULL',B]]],
+ ['DocumentAcl','B-Tree Exact-KNN Fallback',['acl_group PK','doc_id PK/FK'],[['a',['legal'],'doc_01'],['a',['procurement'],'doc_01'],['b',['legal'],'doc_02'],['b',['security'],'doc_02']]],
+ ['Chunk','INTERLEAVED IN Document · ChunkEmbeddingIdx · ChunkFullTextIdx',['(doc_id, chunk_id) PK','section_path / page','text','acl_groups','embedding / status'],[
+  ['a','(doc_01, c_02)','3 > 3.2 > Compliance · p.8 · parent: NULL',CHUNKS[1].text,A,'[0.64, 0.16, -0.54, ...] (768) DONE'],
+  ['b','(doc_02, c_03)','2 > 2.1 > Encryption · p.2 · parent: NULL',CHUNKS[2].text,B,'[0.60, 0.23, -0.49, ...] (768) DONE']]],
+ ['Entity','NODE (Non-Sensitive) · EntityEmbeddingIdx · EntityNameIdx (FTS)',['entity_id PK','name / type','acl_groups','embedding'],[
+  ['s','e_helios','Helios Cloud Ltd (Organization)',ALL,'[0.41, -0.18, 0.33, ...] (768 · no sensitive text)'],
+  ['s','e_policy_x','Policy X (Policy)',ALL,'[0.65, 0.18, -0.51, ...] (768 · no sensitive text)'],
+  ['b','e_amend4','Amendment 4 (Policy)',B,'[0.54, 0.12, -0.39, ...] (768 · no sensitive text)'],
+  ['b','e_nordic','Nordic Data Systems (Organization)',B,'[0.39, 0.09, -0.21, ...] (768 · no sensitive text)']]],
+ ['Mention','EDGE · MENTIONED_IN (Chunk-Scoped Descriptions)',['(entity_id, doc_id, chunk_id) PK','description','acl_groups'],[
+  ['a','(e_helios, doc_01, c_02)','Contracted supplier subject to Policy X with 30-day termination clause on breach.',A],
+  ['a','(e_policy_x, doc_01, c_02)','Zero-Trust Data Retention policy governing contracted suppliers.',A],
+  ['b','(e_policy_x, doc_02, c_03)','Amended by Amendment 4 to mandate CMEK encryption in EU.',B],
+  ['b','(e_amend4, doc_02, c_03)','Mandates CMEK encryption on all EU-hosted databases.',B],
+  ['b','(e_helios, doc_02, c_03)','EU database operator covered by Amendment 4 CMEK encryption mandate.',B],
+  ['b','(e_nordic, doc_02, c_03)','EU database operator covered by Amendment 4 CMEK encryption mandate.',B]]],
+ ['Relationship','INTERLEAVED IN Entity · RELATED_TO',['(entity_id, rel_id) PK','rel_type → dst_entity_id','description','(doc_id, source_chunk_id)','acl_groups','conf'],[
+  ['a','(e_helios, r_02)','GOVERNED_BY → e_policy_x','Helios Cloud Ltd must comply with Policy X under Master Services Agreement.','(doc_01, c_02)',A,'0.94'],
+  ['b','(e_policy_x, r_03)','AMENDED_BY → e_amend4','Policy X is amended by Amendment 4 mandating CMEK encryption.','(doc_02, c_03)',B,'0.98'],
+  ['b','(e_amend4, r_04)','APPLIES_TO → e_helios','Amendment 4 CMEK mandate applies to EU databases operated by Helios Cloud.','(doc_02, c_03)',B,'0.93'],
+  ['b','(e_amend4, r_05)','APPLIES_TO → e_nordic','Amendment 4 CMEK mandate applies to EU databases operated by Nordic Data Systems.','(doc_02, c_03)',B,'0.95']]],
+ ['EntityAlias','No Cascade',['(normalized_name, type) PK','entity_id FK'],[['a','("helios cloud ltd", Organization)','e_helios'],['b','("helios cloud", Organization)','e_helios'],['s','("policy x", Policy)','e_policy_x'],['b','("amendment 4", Policy)','e_amend4'],['b','("nordic data systems", Organization)','e_nordic']]],
+ ['EntityMergeAudit','PRD F4 Audit',['merge_id','kept ← merged','reason / sim'],[['s','m_01','e_helios ← e_helios_raw2','Alias "Helios Cloud" (doc_02) matched canonical "Helios Cloud Ltd" (doc_01); least-restricted name retained. (sim=0.94)']]],
+ ['Community','Versioned Blue/Green · Exact KNN',['(version_id, community_id) PK','level / title','summary & key_findings','acl_groups'],[['s','(v_20261218, comm_01)','L0 · EU Supplier Compliance & CMEK Mandate',SUMMARY,['legal']]]],
+ ['CommunityMember','INTERLEAVED IN Community',['(version_id, community_id, entity_id) PK'],[['s','(v_20261218, comm_01, e_helios)'],['s','(v_20261218, comm_01, e_policy_x)'],['b','(v_20261218, comm_01, e_amend4)'],['b','(v_20261218, comm_01, e_nordic)']]],
+ ['GraphMetadata','Atomic Pointer',['meta_key PK','active_community_version','updated_at'],[['s','current','v_20261218','2026-12-18T02:00:00Z']]]
+];
+const TRACE={a:'<span class="badge g">c_02 (Doc A)</span>',b:'<span class="badge y">c_03 (Doc B)</span>',s:'<span class="badge">c_02 + c_03 (Shared)</span>'};
+function s5(){
+const boxes=SCHEMA.map(col=>`<div style="display:grid;gap:14px">${col.map(([n,c,tag,cols])=>`<div class="tbl ${c}" data-table="${n}" ${tableFilter===n?'style="box-shadow:0 0 0 3px #1a73e855"':''}><header><span>● ${n}</span><span>${tag}</span></header>${cols.map(([l,r])=>`<div><span>${esc(l)}</span><span>${esc(r)}</span></div>`).join('')}</div>`).join('')}</div>`).join('');
+const tables=ROWS.map(([name,tag,cols,rows],i)=>{
+ if(tableFilter!=='All'&&tableFilter!==name) return '';
+ const vis=rows.filter(r=>trace==='both'||r[0]==='s'||r[0]===trace);
+ return `<div class="panel" style="margin-top:10px"><div class="row between"><span><b>${i+1}. TABLE <code>${name}</code></b> <span class="badge">${tag}</span></span><span class="mute">${vis.length} row(s)</span></div>
+ <div class="scroll"><table><tr><th>Trace</th>${cols.map(c=>`<th>${c}</th>`).join('')}</tr>${vis.map(r=>`<tr><td style="white-space:nowrap">${TRACE[r[0]]}</td>${r.slice(1).map(v=>`<td>${Array.isArray(v)?acl(v):esc(v)}</td>`).join('')}</tr>`).join('')}</table></div></div>`;}).join('');
+return head('Spanner Graph Enterprise · Final 11-Table Schema &amp; End-to-End 2-Chunk Trace','How All 11 Interleaved Spanner Tables Connect &amp; Populate Every Field')+
+`<div class="mute">Includes interleaved composite PKs (<code>Relationship(entity_id, rel_id)</code> matching parent <code>Entity(entity_id)</code>), chunk-scoped <code>Mention.description</code>, <code>DocumentAcl</code>, <code>EntityAlias</code>, <code>EntityMergeAudit</code>, and <code>GraphMetadata</code>. Click any table box to filter.</div>
+<div class="row" style="margin:8px 0">${[['both','Both: c_02 + c_03'],['a','c_02 Only (Doc A)'],['b','c_03 Only (Doc B)']].map(([k,l])=>`<button data-trace="${k}" class="${trace===k?'on':''}">${l}</button>`).join('')}</div>
+<div class="schema">${boxes}</div>
+<div class="row" style="margin-top:12px">Filter Tables: ${['All',...ROWS.map(r=>r[0])].map(n=>`<button data-table="${n}" class="${tableFilter===n?'on':''}">${n==='All'?'All 11 Tables':n}</button>`).join('')}</div>${tables}`;}
+
+function s6(){return head('Unified Spanner Graph Architecture','All 4 Graph Layers Live in One Spanner Enterprise Database (Zero ETL)')+
+`<p><code>CREATE OR REPLACE PROPERTY GRAPH KnowledgeGraph</code> projects a zero-copy graph over the interleaved relational tables — keeping <code>Entity</code> non-sensitive and sensitive descriptions isolated on chunk-scoped <code>Mention</code> and <code>Relationship</code> edges.</p>
+<div class="grid">${[['1. Document + DocumentAcl','URI, GCS generation, tombstone &amp; ACL lookup','--blue'],['2. Chunk (Interleaved)','Content-addressed text, ScaNN vector &amp; FTS tokens','--green'],['3. Entity + Mention + Rel','Non-sensitive Entity; chunk-scoped facts on Mention &amp; Rel','--yellow'],['4. Versioned Community','Data Boost / Leiden clusters + atomic pointer swap','--purple']].map(([t,d,c])=>`<div class="panel" style="border-left:3px solid var(${c})"><b style="color:var(${c})">${t}</b><div>${d}</div></div>`).join('')}</div>`;}
+
+/* ---------- Stage 7: retrieval simulation ---------- */
+const cite=c=>`<code class="badge g">[${c}]</code>`;
+function answer(){
+ const see={legal:['A','B'],procurement:['A'],security:['B'],none:[]}[role];
+ if(!see.length) return {text:'No permitted sources for this caller, so nothing is retrieved (fail-closed).',path:'(none)',trace:'ACL pre-filter removed every seed → 0 permitted docs',docs:0};
+ if(qmode==='global'){
+  if(role!=='legal') return {text:`The community summary spans documents this caller cannot fully read (its ACL is <code>[legal]</code>), so Global mode returns no themes for <b>${role}</b>.`,path:'Community ACL filter → 0 communities',trace:'Exact KNN on active version with acl_groups pre-filter → 0 communities',docs:0};
+  return {text:`<b>Theme — EU Supplier Compliance &amp; CMEK Mandate:</b> ${SUMMARY}`,path:'(v_20261218, comm_01) → 5 linked entities',trace:'Read active version → exact COSINE_DISTANCE on Community → summary synthesis',docs:2};}
+ if(role==='procurement') return {text:`<b>Helios Cloud Ltd</b> is governed by <b>Policy X</b> under the Master Services Agreement ${cite('c_02')}. Amendment details are in a document this caller cannot read.`,path:'(Helios Cloud Ltd)-[GOVERNED_BY]→(Policy X)',trace:'Parallel Seeds → [c_02, e_policy_x] → Seeded Hop1 → 1 permitted doc',docs:1};
+ if(role==='security') return {text:`<b>Amendment 4</b> to <b>Policy X</b> mandates CMEK encryption on EU-hosted databases operated by <b>Helios Cloud Ltd</b> and <b>Nordic Data Systems</b> ${cite('c_03')}.`,path:'(Policy X)-[AMENDED_BY]→(Amendment 4)-[APPLIES_TO]→(Helios Cloud Ltd, Nordic Data Systems)',trace:'Parallel Seeds → [c_03, e_policy_x] → Seeded Hop1 → Seeded Hop2 → 1 permitted doc',docs:1};
+ return {text:`Two suppliers are impacted by <b>Policy X</b> and its amendments: <b>Helios Cloud Ltd</b> is governed by Policy X under the Master Services Agreement ${cite('c_02')}, and <b>Amendment 4</b> mandates CMEK encryption on EU-hosted databases operated by both <b>Helios Cloud Ltd</b> and <b>Nordic Data Systems</b> ${cite('c_03')}.`,path:'(Policy X)-[AMENDED_BY]→(Amendment 4)-[APPLIES_TO]→(Helios Cloud Ltd, Nordic Data Systems)',trace:'Parallel Seeds (pinned read_timestamp) → [c_02, c_03, e_policy_x] → Seeded Hop1 → Seeded Hop2 + Seed Mentions → 2 permitted docs',docs:2};
+}
+const SQL=`-- Step 1a: Parallel Entity Seed (separate single-use snapshot pinned to shared read_timestamp)
+SELECT e.entity_id, e.name, e.type,
+       APPROX_COSINE_DISTANCE(e.embedding, @query_vector, OPTIONS => JSON '{"num_leaves_to_search": 40}') AS distance
+FROM Entity@{FORCE_INDEX=EntityEmbeddingIdx} AS e
+WHERE e.embedding IS NOT NULL
+  AND ARRAY_INCLUDES_ANY(e.acl_groups, @caller_groups) -- Bound: GROUPS
+ORDER BY distance
+LIMIT 10;
+
+-- Step 2a: Seeded Hop 1 (verified live on Spanner Enterprise; ARRAY_AGG LIMIT 15 — no QUALIFY/ROW_NUMBER)
+WITH PerSeed AS (
+  SELECT seed_id,
+         ARRAY_AGG(
+           STRUCT(hop1_nbr_id, src_id, rel_id, rel_type, rel_desc, dst_id, source_chunk_id, doc_id, confidence)
+           ORDER BY confidence DESC LIMIT 15
+         ) AS top_edges
+  FROM GRAPH_TABLE(
+    KnowledgeGraph
+    FOR sid IN @seed_entity_ids
+    MATCH (seed:Entity)-[r:RELATED_TO]-(nbr:Entity)
+    WHERE seed.entity_id = sid
+      AND nbr.entity_id <> seed.entity_id
+      AND ARRAY_INCLUDES_ANY(seed.acl_groups, @caller_groups)
+      AND ARRAY_INCLUDES_ANY(r.acl_groups, @caller_groups)
+      AND ARRAY_INCLUDES_ANY(nbr.acl_groups, @caller_groups)
+    RETURN seed.entity_id AS seed_id, nbr.entity_id AS hop1_nbr_id, r.entity_id AS src_id,
+           r.rel_id AS rel_id, r.rel_type AS rel_type, r.description AS rel_desc,
+           r.dst_entity_id AS dst_id, r.source_chunk_id AS source_chunk_id,
+           r.doc_id AS doc_id, r.confidence AS confidence
+  )
+  GROUP BY seed_id
+)
+SELECT 1 AS hop_dist, ps.seed_id, e.hop1_nbr_id, e.src_id, e.rel_id, e.rel_type,
+       e.rel_desc, e.dst_id, e.source_chunk_id, e.doc_id, e.confidence
+FROM PerSeed AS ps, UNNEST(ps.top_edges) AS e
+ORDER BY e.confidence DESC;
+
+-- Step 2b: Seeded Hop 2 (passes @hop1_nbr_ids -> zero unseeded scan; excludes cycles back to @seed_entity_ids)
+-- Step 2c: Chunk-scoped Mention descriptions for @seed_entity_ids (ACL-filtered Mention JOIN Chunk)`;
+const STEPS=[
+['1. Dual-Header Cloud Run Auth','A2AJWTAuthMiddleware (a2a_app.py)',`# Cloud Run validates X-Serverless-Authorization (Discovery Engine IAM)
+caller =
+verifier.verify_authorization_header(request.headers["Authorization"])
+token = set_verified_caller(caller)  # RS256/ES256 JWKS (ENVIRONMENT=prod forbids HS256)`,'Verifies 3LO OIDC/JWKS JWT outside ADK on every turn; serves /health &amp; RFC 9728 /.well-known/oauth-protected-resource.'],
+['2. Fail-Closed ACL Callback','before_agent_callback (adk_agent.py)',`def enforce_acl(callback_context: Context):
+  groups = callback_context.state.get("temp:caller_groups") or
+get_verified_caller().groups
+  callback_context.state["temp:caller_groups"] =
+normalize_caller_groups(groups)`,'Promotes ContextVar (A2A) or state_delta (REST) into temp:caller_groups; fails closed if empty.'],
+['3. A2A Vertex Compat Fix','before_model_callback (adk_agent.py)',`def strip_vertex_unsupported_part_metadata(callback_context, llm_request):
+  for c in llm_request.contents or []:
+    for p in c.parts or []: p.part_metadata = None`,'Strips Part.part_metadata attached by Gemini Enterprise A2A clients before Vertex _Part_to_vertex serialization.'],
+['4. ADK 2.17.1 + A2A Agent','Agent + AgentCardBuilder',`Agent(name="graphrag_assistant", model=Gemini(model="gemini-3.5-flash",
+  client_kwargs={"vertexai": True, "location": "global"}),
+before_agent_callback=enforce_acl,
+before_model_callback=strip_vertex_unsupported_part_metadata,
+  generate_content_config=GenerateContentConfig(thinking_budget=0,
+max_output_tokens=1024))`,'Exposes A2A v1.0/v0.3 (POST /, /.well-known/agent-card.json) + REST (POST /v1/query) in lean serving Dockerfile.'],
+['5. Tool Entry &amp; ContextVar Telemetry','search_knowledge_graph + Context',`def search_knowledge_graph(query: str, mode: Literal["local","global"],
+context: Context) -> dict:
+  caller_groups =
+normalize_caller_groups(context.state.get("temp:caller_groups"))
+  # Merges citations/paths/trace in _INVOCATION_TELEMETRY ContextVar (ADK strips temp: on commit)`,'Context hidden from LLM schema; enforces max_tool_calls=2 &amp; RETRIEVAL_MODE=vector instant backout.'],
+['6. Shared Embed Pool + Spanner RRF','local_retriever / global_retriever',`qvec = embedder.embed_one(query, task_type="RETRIEVAL_QUERY")  # regional shared pool
+read_ts = make_pinned_read_timestamp(15)  # concurrent snapshots + prefix-keyed hydration
+final = rrf_merge([direct_ranked_cids, graph_ranked_cids])  # scale-invariant RRF`,'237ms p50: Parallel 1a–1d + DocumentAcl 1e fallback (&lt;=25 docs) → balanced Hop1(18)+Hop2(7) + Mentions.'],
+['7. Clickable Cited Synthesis','uri_to_clickable_url + XML Guard',`url = uri_to_clickable_url(uri, page)  #
+https://storage.cloud.google.com/...#page=N
+# <source_chunk id="..." url="...">...</source_chunk> → numbered footnotes
+[1],[2] + clickable Sources`,'Percent-encodes URLs, hides raw chk_/comm_ hashes in user prose, and blocks prompt injection.']];
+function s7(){const a=answer(), groups=role==='none'?'[]':`["${role}"]`;
+return head('LLD Stage 4 · ADK Agent Serving, Target GQL &amp; ACL Simulation','Illustrative Multi-Hop / Global Retrieval &amp; Zero-Leakage ACL Simulation')+
+`<div class="row"><button data-mode="local" class="${qmode==='local'?'on':''}">Local (Multi-hop)</button><button data-mode="global" class="${qmode==='global'?'on':''}">Global (Themes)</button>
+<select id="role">${[['legal','legal (Full Corpus)'],['procurement','procurement (Doc A only)'],['security','security (Doc B only)'],['none','no groups']].map(([v,l])=>`<option value="${v}" ${role===v?'selected':''}>Caller Role: ${l}</option>`).join('')}</select></div>
+<div class="panel" style="margin:10px 0;border-left:3px solid var(--blue)">Simulated Question: <b>"Which suppliers are impacted by Policy X and its amendments?"</b>
+<p><b>Simulated Answer (${qmode==='local'?'Local Mode · Seeded Hop 1 → Hop 2':'Global Mode · Community Themes'}):</b> ${a.text}</p>
+<pre style="color:var(--blue);white-space:pre-wrap">Traversed Path: ${esc(a.path)}</pre><pre style="white-space:pre-wrap">Illustrative Trace: ${esc(a.trace)}</pre></div>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,640px),1fr))"><div class="panel" style="border-top:3px solid var(--blue)"><div class="row between"><div><div class="eyebrow">Verified Live Spanner Graph Query (Local Mode)</div><div class="mute">Verified live via PROFILE on Spanner Enterprise (knowledge-graph)</div></div><code class="badge">@caller_groups=${groups}</code></div>
+<pre style="max-height:720px">${esc(SQL.replace('GROUPS',groups))}</pre></div>
+<div class="panel" style="border-top:3px solid var(--green)"><div class="row between"><div><div class="eyebrow" style="color:var(--green)">ADK 2.17.1 + Cloud Run A2A / Gemini Enterprise Serving Blueprint</div><div class="mute">Dual-header IAM + 3LO JWT → ContextVar / temp:caller_groups → shared embed pool + scale-invariant RRF</div></div><span class="badge g">google-adk[a2a] 2.17.1</span></div>
+<div class="scroll"><table><tr><th>Step &amp; Component</th><th>ADK Python Code</th><th>Execution &amp; Security Role</th></tr>${STEPS.map(([t,f,code,why])=>`<tr><td style="min-width:130px"><b>${t}</b><div class="mute">${f}</div></td><td><pre style="white-space:pre-wrap">${esc(code)}</pre></td><td style="min-width:130px">${why}</td></tr>`).join('')}</table></div></div></div>`;}
+const STAGES=[s1,s2,s3,s4,s5,s6,s7];
+
+/* ---------- Graph canvas ---------- */
+const LAYER_COL={doc:'#1a73e8',chunk:'#188038',entity:'#d29922',comm:'#7b4cd8'};
+const shown={doc:true,chunk:true,entity:true,comm:true};
+const NODES={
+ doc_01:['doc',270,45,220,'Doc A: Vendor MSA','doc_01 · Docling'],doc_02:['doc',760,45,220,'Doc B: Policy Amend','doc_02 · Visual PDF'],
+ c_01:['chunk',130,190,180,'Chunk c_01','§1 · p.1 · 34 tok'],c_02:['chunk',390,190,180,'Chunk c_02','§3.2 · p.8 · 38 tok'],c_03:['chunk',650,190,180,'Chunk c_03','§2.1 · p.2 · 41 tok'],c_04:['chunk',900,190,180,'Chunk c_04','§2.2 · p.3 · 26 tok'],
+ e_acme:['entity',105,390,150,'Acme Corp','Org (Non-sens.)'],e_helios:['entity',310,390,175,'Helios Cloud Ltd','Org (Merged)'],e_policy_x:['entity',520,390,155,'Policy X','Policy'],e_amend4:['entity',715,390,160,'Amendment 4','Policy'],e_nordic:['entity',920,390,160,'Nordic Data','Organization'],
+ comm_01:['comm',520,560,460,'Community L0: EU Supplier Compliance & CMEK','Active version · Leiden / Data Boost · 5 entities']};
+const EDGES=[
+ ['c_01','doc_01','PART_OF'],['c_02','doc_01','PART_OF'],['c_03','doc_02','PART_OF'],['c_04','doc_02','PART_OF'],
+ ['e_acme','c_01','M'],['e_helios','c_01','M'],['e_helios','c_02','M'],['e_policy_x','c_02','M'],['e_helios','c_03','M'],['e_policy_x','c_03','M'],['e_amend4','c_03','M'],['e_nordic','c_03','M'],['e_amend4','c_04','M'],
+ ['e_acme','e_helios','CONTRACTS_WITH',460],['e_helios','e_policy_x','GOVERNED_BY',345],['e_policy_x','e_amend4','AMENDED_BY',450],['e_amend4','e_helios','APPLIES_TO',485],['e_amend4','e_nordic','APPLIES_TO',345],
+ ['comm_01','e_acme','H'],['comm_01','e_helios','H'],['comm_01','e_policy_x','H'],['comm_01','e_amend4','H'],['comm_01','e_nordic','H']];
+let sel='doc_01';
+const visibleTo=(id)=>{ if(role==='legal'||stage!==6) return true;
+ const a={procurement:['doc_01','c_01','c_02','e_acme','e_helios','e_policy_x'],security:['doc_02','c_03','c_04','e_helios','e_policy_x','e_amend4','e_nordic'],none:[]};
+ return (a[role]||[]).includes(id);};
+function highlight(){
+ if(stage===6&&sel==='doc_01'){ return new Set(qmode==='global'?['comm_01','e_acme','e_helios','e_policy_x','e_amend4','e_nordic']:['c_02','c_03','e_helios','e_policy_x','e_amend4','e_nordic'].filter(visibleTo));}
+ const set=new Set([sel]); EDGES.forEach(([a,b])=>{if(a===sel)set.add(b); if(b===sel)set.add(a);}); return set;}
+function draw(){
+ const on=highlight(), communities=stage>=3;
+ let s='<defs>'+['#1a73e8','#80868b','#d29922','#7b4cd8'].map((c,i)=>`<marker id="a${i}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="${c}"/></marker>`).join('')+'</defs>';
+ [['1. DOCUMENT',0,100,'#e8f0fe','#1a73e8'],['2. CHUNK (INTERLEAVED)',135,105,'#e6f4ea','#188038'],['3. ENTITY (NON-SENSITIVE)',270,230,'#fef7e0','#b06000'],['4. COMMUNITY (VERSIONED)',515,100,'#f1e9fd','#7b4cd8']]
+  .forEach(([t,y,h,f,c])=>{s+=`<rect x="5" y="${y}" width="1030" height="${h}" rx="10" fill="${f}" stroke="${c}" stroke-opacity=".3" stroke-dasharray="4 4"/><text x="20" y="${y+18}" font-size="11" font-weight="700" fill="${c}">${t}</text>`;});
+ let labels='';
+ EDGES.forEach(([a,b,type,ly])=>{
+  const A=NODES[a],B=NODES[b]; if(!shown[A[0]]||!shown[B[0]]||((a==='comm_01')&&!communities)) return;
+  const active=on.has(a)&&on.has(b), rel=!['PART_OF','M','H'].includes(type);
+  let color=type==='H'?'#7b4cd8':rel?'#d29922':'#80868b', m=type==='H'?3:rel?2:1;
+  if(active&&type!=='H'){color='#1a73e8';m=0;}
+  let d,mx,my;
+  if(rel){mx=(A[1]+B[1])/2;my=ly; const dy=ly<390?-26:26;
+   d=`M${A[1]} ${A[2]+dy} Q${mx} ${2*ly-(A[2]+dy)} ${B[1]} ${B[2]+dy}`;}
+  else{const y1=A[2]+(B[2]<A[2]?-26:26), y2=B[2]+(B[2]<A[2]?26:-26);
+   d=`M${A[1]} ${y1} C${A[1]} ${(y1+y2)/2} ${B[1]} ${(y1+y2)/2} ${B[1]} ${y2}`;}
+  s+=`<path d="${d}" fill="none" stroke="${color}" stroke-width="${active?2.5:1.2}" ${type==='H'?'stroke-dasharray="4 4"':''} opacity="${active?1:.45}" marker-end="url(#a${m})"/>`;
+  if(rel||(type==='M'&&active&&stage===6)){
+   if(!rel){mx=(A[1]+B[1])/2;my=295+(Object.keys(NODES).indexOf(a)%2)*18;}
+   const t=rel?type:'MENTIONED_IN', w=t.length*7+14;
+   labels+=`<g opacity="${active?1:.6}"><rect x="${mx-w/2}" y="${my-9}" width="${w}" height="18" rx="9" fill="#fff" stroke="#dadce0"/><text x="${mx}" y="${my+4}" font-size="10" font-weight="600" text-anchor="middle">${t}</text></g>`;}
+ });
+ s+=labels;
+ for(const [id,[layer,x,y,w,title,sub]] of Object.entries(NODES)){
+  if(!shown[layer]||(layer==='comm'&&!communities)) continue;
+  const blocked=!visibleTo(id)&&layer!=='comm'||(layer==='comm'&&stage===6&&role!=='legal');
+  s+=`<g class="node ${on.has(id)||blocked?'':'dim'}" data-node="${id}" tabindex="0" role="button" aria-label="${esc(title)}"><rect x="${x-w/2}" y="${y-26}" width="${w}" height="52" rx="10" fill="#fff" stroke="${blocked?'#c5221f':LAYER_COL[layer]}" stroke-width="${id===sel?3:1.5}"/><circle cx="${x-w/2+16}" cy="${y}" r="5" fill="${LAYER_COL[layer]}"/><text x="${x-w/2+30}" y="${y-4}" font-size="12" font-weight="600">${esc(title)}</text><text x="${x-w/2+30}" y="${y+13}" font-size="11" fill="#5f6368">${esc(sub)}</text></g>`;
+ }
+ $('#graph').innerHTML=s;
+ inspect();
+}
+function inspect(){
+ const layer=NODES[sel][0], rows=(n)=>ROWS.find(r=>r[0]===n)[3];
+ let table,body,groups;
+ if(layer==='doc'){table='Document'; const a=sel==='doc_01';
+  groups=a?A:B; body=[['doc_id (PK)',sel],['uri',`gs://corpus/${a?'Vendor_Master_Agreement':'Policy_X_Amendment'}_2026.pdf`],['gcs_generation',a?'1734521001 · deleted_at: NULL':'1734521944 · deleted_at: NULL'],['Parser Route',a?'Docling (No-Egress Cloud Run Job) · Compute-only (benchmark CPU/RAM in Phase 0)':'Gemini Flash Multimodal (or Document AI strict OCR)']];}
+ else if(layer==='chunk'){table='Chunk'; const c=CHUNKS.find(x=>x.id===sel); groups=c.acl;
+  body=[['(doc_id, chunk_id) PK',`(${c.doc}, ${c.id})`],['section_path',c.path],['page / tokens',`${c.page} / ${c.tok}`],['text',c.text]];}
+ else if(layer==='entity'){table='Entity';
+  const e=rows('Entity').find(r=>r[1]===sel); groups=e?e[3]:A;
+  body=[['entity_id (PK)',sel],['name / type',`${NODES[sel][4]} · ${NODES[sel][5]}`]];
+  const m=sel==='e_acme'?[['a','(e_acme, doc_01, c_01)','Customer party to the Master Services Agreement.',A]]:rows('Mention').filter(r=>r[1].startsWith('('+sel+','));
+  const ok=m.filter(r=>role==='legal'||stage!==6||r[3].includes(role));
+  ok.forEach(r=>body.push([`Mention ${r[1]}`,r[2]]));
+  if(m.length>ok.length) body.push(['ACL',`${m.length-ok.length} mention(s) hidden from ${role}`]);}
+ else {table='Community'; groups=['legal']; body=[['(version_id, community_id)','(v_20261218, comm_01)'],['title','EU Supplier Compliance & CMEK Mandate'],['summary',SUMMARY]];}
+ const blocked=stage===6&&(layer==='comm'?role!=='legal':!visibleTo(sel));
+ $('#inspector').innerHTML=`<div class="eyebrow" style="color:var(--mute)">Spanner Row Inspector</div><div class="row between"><span>TABLE <code>${table}</code></span><span class="badge">${table}</span></div><hr style="border:0;border-top:1px solid var(--line)">`+
+  (blocked?`<p><span class="badge r">ACL Blocked</span> Not visible to ${role}.</p>`:body.map(([k,v])=>`<p><span class="mute">${esc(k)}:</span> ${esc(v)}</p>`).join('')+`<p><span class="mute">acl_groups:</span> ${acl(groups)}</p>`)+
+  `<p class="mute" style="font-size:11px">Illustrative row preview. Click any node to inspect its Spanner columns &amp; ACL-isolated mentions.</p>`;
+}
+
+/* ---------- Wiring ---------- */
+function render(){
+ $('#tabs').innerHTML=TABS.map((t,i)=>`<button data-stage="${i}" class="${i===stage?'on':''}" aria-pressed="${i===stage}">${i+1}&nbsp; ${t}</button>`).join('');
+ $('#progress').style.width=((stage+1)/TABS.length*100)+'%';
+ $('#prev').disabled=stage===0;
+ $('#next').textContent=stage===TABS.length-1?'Restart Flow ↺':'Next Stage →';
+ $('#stage').innerHTML=STAGES[stage]();
+ $('#stageNo').textContent=`Stage ${stage+1} of ${TABS.length}`;
+ $('#layers').innerHTML=Object.entries({doc:'Document',chunk:'Chunk',entity:'Entity',comm:'Community'}).map(([k,l])=>`<label><input type="checkbox" data-layer="${k}" ${shown[k]?'checked':''}> <span style="color:${LAYER_COL[k]}">●</span> ${l}</label>`).join('');
+ draw();
+}
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-stage],[data-chunk],[data-table],[data-trace],[data-mode],[data-node],#prev,#next'); if(!t) return;
+ if(t.id==='prev') stage=Math.max(0,stage-1);
+ else if(t.id==='next') stage=(stage+1)%TABS.length;
+ else if(t.dataset.node){sel=t.dataset.node; draw(); return;}
+ else if(t.dataset.stage!==undefined) stage=+t.dataset.stage;
+ else if(t.dataset.chunk){chunkSel=t.dataset.chunk; sel=chunkSel;}
+ else if(t.dataset.table) tableFilter=t.dataset.table;
+ else if(t.dataset.trace) trace=t.dataset.trace;
+ else if(t.dataset.mode){qmode=t.dataset.mode; sel='doc_01';}
+ if(t.id==='prev'||t.id==='next'||t.dataset.stage!==undefined) sel='doc_01';
+ render();
+});
+document.addEventListener('change',e=>{
+ if(e.target.id==='role'){role=e.target.value; sel='doc_01'; render();}
+ if(e.target.dataset.layer){shown[e.target.dataset.layer]=e.target.checked; draw();}
+});
+document.addEventListener('keydown',e=>{const n=e.target.closest&&e.target.closest('[data-node]'); if(n&&(e.key==='Enter'||e.key===' ')){e.preventDefault(); sel=n.dataset.node; draw();}});
+render();
+</script>
+</body>
+</html>
