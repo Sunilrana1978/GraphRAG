@@ -12,6 +12,12 @@
 
 ---
 
+## Interactive Explorer
+
+**[▶ Open the GraphRAG TDD Explorer in your browser](https://htmlpreview.github.io/?https://github.com/Sunilrana1978/GraphRAG/blob/main/graphrag-tdd-explorer.html)** — a 7-stage walkthrough of ingestion, the Spanner schema, the graph and retrieval.
+
+The link uses the third-party [htmlpreview.github.io](https://htmlpreview.github.io/) viewer. Working from a local clone, open [`graphrag-tdd-explorer.html`](graphrag-tdd-explorer.html) in any browser instead. The figures shown in the explorer have not been measured against this code.
+
 ## Overview
 
 Plain vector RAG retrieves isolated text chunks, which struggles with **multi-hop questions** (tracing dependencies across policies, systems, or contracts) and **corpus-wide themes** (synthesizing executive summaries across dozens of documents).
@@ -204,6 +210,7 @@ A non-zero exit code from any step should fail the build. The tests run offline 
 | [Product Requirements (PRD)](GraphRAG%20on%20Google%20Cloud%20PRD.md) | Product & Stakeholders | Goals, functional/NFR requirements, phased delivery, and risks |
 | [Technical Design (TDD)](GraphRAG%20on%20Google%20Cloud%20TDD.md) | Architects & Engineers | Full HLD, 12-table Spanner schema, Stage 1–4 LLDs, SQL/GQL, and security |
 | [Implementation Plan](GraphRAG%20on%20Google%20Cloud%20Implementation%20Plan.md) | Delivery Teams | Phased delivery plan |
+| [TDD Explorer](https://htmlpreview.github.io/?https://github.com/Sunilrana1978/GraphRAG/blob/main/graphrag-tdd-explorer.html) | Everyone | Interactive visual walkthrough of the design |
 
 ## Status
 
