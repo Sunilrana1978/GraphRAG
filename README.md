@@ -4,7 +4,13 @@
 
 **A domain-agnostic GraphRAG reference implementation on Cloud Spanner Graph, Vertex AI, Google ADK, and Cloud Run.**
 
-`License: Apache-2.0` · `Python 3.11+` · `Spanner Graph Enterprise` · `Vertex AI Gemini 3.5` · `Cloud Run A2A + REST`
+![Google Cloud: Spanner Graph](https://img.shields.io/badge/Google%20Cloud-Spanner%20Graph-4285F4?labelColor=555555&logo=googlecloud&logoColor=white)
+![Vertex AI: Gemini 3.5](https://img.shields.io/badge/Vertex%20AI-Gemini%203.5-5B6EE1?labelColor=555555&logo=googlegemini&logoColor=white)
+![Python 3.11+: Cloud Run](https://img.shields.io/badge/Python%203.11%2B-Cloud%20Run-3776AB?labelColor=555555&logo=python&logoColor=white)
+![Google ADK: A2A + REST](https://img.shields.io/badge/Google%20ADK-A2A%20%2B%20REST-6C8EEF?labelColor=555555)
+<br>
+![Identity: OIDC / JWT with document ACLs](https://img.shields.io/badge/Identity-OIDC%20%2F%20JWT%20%2B%20Document%20ACLs-4C9A52?labelColor=555555)
+![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue?labelColor=555555)
 
 [Architecture](#architecture) · [Targets](#targets) · [Quickstart](#quickstart) · [Configuration](#configuration-reference) · [Documentation](#documentation)
 
