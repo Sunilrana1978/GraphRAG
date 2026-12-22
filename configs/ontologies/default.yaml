@@ -1,0 +1,89 @@
+# Default domain-agnostic ontology pack for GraphRAG entity & relationship extraction.
+# Copy and customize this file (then set ONTOLOGY_PATH in .env) to adapt the pipeline
+# to any domain (e.g., legal, engineering, healthcare, finance, or public research corpora).
+
+fallback_entity_type: "Concept"
+
+entity_types:
+  - Organization
+  - Person
+  - Role
+  - Policy
+  - Program
+  - System
+  - Protocol
+  - Requirement
+  - Document
+  - Location
+  - Event
+  - Metric
+  - Concept
+
+type_aliases:
+  org: Organization
+  company: Organization
+  vendor: Organization
+  agency: Organization
+  team: Organization
+  department: Organization
+  employee: Role
+  job_title: Role
+  title: Role
+  plan: Program
+  benefit: Program
+  benefitplan: Program
+  service: System
+  platform: System
+  tool: System
+  software: System
+  product: System
+  agent: System
+  api: Protocol
+  standard: Protocol
+  auth: Protocol
+  rule: Policy
+  regulation: Policy
+  law: Policy
+  guideline: Policy
+  limit: Metric
+  rate: Metric
+  cost: Metric
+  amount: Metric
+  date: Event
+  deadline: Event
+  process: Requirement
+  eligibility: Requirement
+  guide: Document
+  handbook: Document
+  form: Document
+  topic: Concept
+
+recommended_rel_types:
+  - PROVIDES
+  - OFFERS
+  - COVERS
+  - REQUIRES
+  - APPLIES_TO
+  - GOVERNS
+  - INTEGRATES_WITH
+  - AUTHENTICATES_VIA
+  - ROUTES_TO
+  - DEPENDS_ON
+  - MANAGES
+  - ADMINISTERS
+  - PART_OF
+  - SUPERSEDES
+  - REFERENCES
+  - HAS_LIMIT
+  - HAS_METRIC
+  - RELATED_TO
+
+# NOTE: the end of rule 1 (after "User) was off screen in the source video. It is RECONSTRUCTED
+# from the built-in guidance in src/extract/ontology.py. Check it against the original.
+extraction_guidance: |
+  1. Extract concrete, meaningful entities (organizations, people, roles, policies, programs, systems, protocols, requirements, documents, metrics, deadlines, or key concepts). Avoid generic stop-words like "User", "Document", "Section", or "Page" unless tied to a named actor or system.
+  2. Keep entity names clean and canonical. Do NOT merge distinct versions, tiers, or years into one name (keep "Tier 1" distinct from "Tier 2", "2024 Limit" distinct from "2025 Limit").
+  3. Ground EVERY entity description and relationship description strictly in the chunk text (include exact numbers, dates, limits, or rules stated in the chunk).
+  4. Every relationship `source` and `target` MUST exactly match a `name` in your `entities` array. No self-loops.
+  5. Assign honest `confidence` between 0.5 and 1.0 (0.95+ for explicit tables/rules, 0.7-0.85 for prose statements).
+  6. If the chunk is only a Table of Contents, page footer, or contains no substantive factual claims, return empty `entities` and `relationships` arrays.

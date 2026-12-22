@@ -16,7 +16,7 @@ A dual-mode ingestion pipeline (bulk backfill and incremental updates/deletes) p
 
 **One Spanner Graph database serves ingestion and query**
 
-![High-level architecture of GraphRAG on Google Cloud](graphrag_hld.png)
+![High-level architecture of GraphRAG on Google Cloud](docs/diagrams/graphrag_hld.png)
 
 All stages write to the same database, so queries combine vector, full-text and graph traversal with no ETL between stores. Query-time access runs only through the parameterized retrieval tool.
 
@@ -70,6 +70,20 @@ flowchart TD
   ACL --> DB
   S3 <--> DB
   CL --> AUTH --> AG --> TOOL --> DB
+  classDef blue fill:#e8f0fd,stroke:#2563eb,stroke-width:1.5px,color:#111827
+  classDef green fill:#e9f4e6,stroke:#2e6b2a,stroke-width:1.5px,color:#111827
+  classDef red fill:#fbeae6,stroke:#a3361f,stroke-width:1.5px,color:#111827
+  classDef amber fill:#fdf1da,stroke:#b45309,stroke-width:1.5px,color:#111827
+  classDef purple fill:#efebfc,stroke:#4f35b8,stroke-width:1.5px,color:#111827
+  class GCS,INC,BULK,CL blue
+  class FEED,ACL,AUTH red
+  class ROUTER,P2 amber
+  class P1,S1,S3,AG green
+  class Q,S2,FTS,TBL,VEC,PG,TOOL purple
+  style L fill:#ffffff,stroke:#2563eb,stroke-width:2px,stroke-dasharray:6 4,color:#2563eb
+  style I fill:#ffffff,stroke:#b45309,stroke-width:2px,stroke-dasharray:6 4,color:#b45309
+  style DB fill:#ffffff,stroke:#4f35b8,stroke-width:2px,stroke-dasharray:6 4,color:#4f35b8
+  style SV fill:#ffffff,stroke:#2e6b2a,stroke-width:2px,stroke-dasharray:6 4,color:#2e6b2a
 ```
 
 ### Component choices
@@ -344,18 +358,9 @@ CREATE OR REPLACE PROPERTY GRAPH KnowledgeGraph
 
 ## LLD Stage 1: ingestion, tiered parsing, chunking and embedding
 
+![LLD Stage 1 diagram](docs/diagrams/lld_stage1.png)
+
 Ingestion (`src/ingest/`) uses deterministic IDs (`doc_id = sha256(uri)`, `chunk_id = sha256(doc_id || section_path || occurrence_index || text)`), `force_reparse` for parser upgrades and event-aware GCS generation checks.
-
-**Only changed chunks are embedded again**
-
-```mermaid
-flowchart TD
-  E["GCS finalize / metadata update / delete"] --> D["Delete: batch-delete chunks,<br/>tombstone, recompute ACLs, prune"]
-  E --> R["Tiered parser router"]
-  E --> H["Hash unchanged: sync acl_groups only"]
-  R --> C["Chunk and diff"] --> M["Embed changed chunks"] --> U["Spanner upsert, then queue Stage 2"]
-  M -. failed parse or embed .-> Q["Dead-letter queue (GCS)"]
-```
 
 - **Bulk / backfill:** reads a GCS bucket or manifest; `write_batch_embedding_jsonl` writes shards (<= 950 MB, <= 1M rows/job) for Vertex AI Batch Inference (50% discount).
 - **Incremental (< 1 h freshness):** Cloud Storage Pub/Sub notifications for `OBJECT_FINALIZE`, `OBJECT_METADATA_UPDATE` and `OBJECT_DELETE` go to Pub/Sub, which pushes to the ingestion service. Notifications (not Eventarc direct events) are used so the `overwrittenByGeneration` attribute is available. `handle_gcs_event` (`src/extract/pipeline.py`) branches on event type.
@@ -383,6 +388,8 @@ flowchart TD
 | Spanner write batch cap | `max_mutations_per_commit = 15,000` (\~500 rows/txn) | Below the 80,000 hard limit |
 
 ## LLD Stage 2: entities and relationships
+
+![LLD Stage 2 diagram](docs/diagrams/lld_stage2.png)
 
 Stage 2 (`src/extract/`) extracts entities and directed relationships from changed chunks using `gemini-3.5-flash` (`thinking_level=MINIMAL`) against a YAML ontology pack (`ONTOLOGY_PATH`, default `configs/ontologies/default.yaml`).
 
@@ -413,6 +420,8 @@ Stage 2 (`src/extract/`) extracts entities and directed relationships from chang
 
 ## LLD Stage 3: communities and versioned summaries
 
+![LLD Stage 3 diagram](docs/diagrams/lld_stage3.png)
+
 Stage 3 (`src/communities/`) supports two clustering backends with bottom-up summaries and zero-downtime blue/green swaps.
 
 - **Spanner Data Boost `ModularityClustering`:** requires `EXPORT DATA OPTIONS(...) AS GRAPH KnowledgeGraph CALL ModularityClustering(...)`. Free instances reject it; the adapter targets paid Enterprise instances (>= 100 PUs).
@@ -427,18 +436,29 @@ Stage 3 (`src/communities/`) supports two clustering backends with bottom-up sum
 
 ## LLD Stage 4: retrieval, ADK agent and Cloud Run A2A / REST serving
 
+![LLD Stage 4 diagram](docs/diagrams/lld_stage4.png)
+
 The ADK agent (`google-adk`, `gemini-3.5-flash`, `thinking_level=MINIMAL`) runs on Cloud Run as a combined A2A (v1.0 + v0.3 compat) + REST FastAPI app, deployed by `deploy_cloudrun_a2a.sh`.
 
 **Every request is verified before retrieval runs**
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"actorBkg": "#ffffff", "actorBorder": "#374151", "actorTextColor": "#111827", "signalColor": "#374151", "signalTextColor": "#111827", "noteBkgColor": "#fdf1da", "noteBorderColor": "#b45309"}}}%%
 sequenceDiagram
-  participant U as User / client
-  participant G as Auth gate (Cloud Run)
-  participant A as ADK agent
-  participant T as Search tool
-  participant V as Embedder (Vertex AI)
-  participant S as Spanner Graph
+  box rgb(232,240,253) Client
+    participant U as User / client
+  end
+  box rgb(251,234,230) Auth
+    participant G as Auth gate (Cloud Run)
+  end
+  box rgb(233,244,230) Agent
+    participant A as ADK agent
+  end
+  box rgb(239,235,252) Retrieval
+    participant T as Search tool
+    participant V as Embedder (Vertex AI)
+    participant S as Spanner Graph
+  end
   U->>G: 1. IAM + JWT (else 401)
   G->>A: 2. Run agent, enforce ACL
   A->>T: 3. Call tool

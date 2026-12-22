@@ -1,0 +1,5 @@
+project_id              = "your-gcp-project-id"
+region                  = "us-west1"
+create_spanner_instance = false
+# Set after ./deploy_cloudrun_ingest.sh prints the URL, then apply again
+ingest_url = ""

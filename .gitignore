@@ -1,0 +1,31 @@
+# Python virtualenvs and local build/lint caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.env
+.env.*
+!.env.example
+
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.lock.hcl
+terraform.tfvars
+
+# Client / pilot documents & generated reports (never commit private docs)
+sample-docs/
+pilot_docs/
+phase0_reports/
+phase1_reports/
+phase2_reports/
+phase3_reports/
+acl_map.json
+eval_questions.yaml
+eval_local.yaml
+eval_global.yaml

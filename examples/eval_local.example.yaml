@@ -1,0 +1,24 @@
+# Example generic Local GraphRAG vs Vector eval configuration.
+# Copy to eval_questions.yaml (gitignored) and populate with your own public or test corpus docs.
+
+allowed_by_group:
+  engineering:
+    - architecture_overview.pdf
+    - api_gateway_guide.md
+  finance:
+    - annual_budget_policy.pdf
+
+questions:
+  - qid: Q1
+    category: multi-hop
+    caller_groups: ["engineering"]
+    question: "How does Service A authenticate requests to Service B?"
+    expected_facts:
+      - ["oauth", "oidc"]
+      - ["service b"]
+
+leakage_probes:
+  - pid: L1
+    caller_groups: ["engineering"]
+    question: "What are the details in the annual finance budget policy?"
+    forbidden_terms: ["confidential-budget-term"]

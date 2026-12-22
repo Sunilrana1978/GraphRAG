@@ -1,0 +1,32 @@
+# Example generic Global Community vs Vector eval configuration.
+# Copy to eval_global.yaml (gitignored) and populate with your own public or test corpus docs.
+
+allowed_by_group:
+  full-corpus:
+    - architecture_overview.pdf
+    - api_gateway_guide.md
+    - annual_budget_policy.pdf
+  engineering:
+    - architecture_overview.pdf
+    - api_gateway_guide.md
+  finance:
+    - annual_budget_policy.pdf
+
+# Groups expanded only when comparing admin-level global summaries against chunk-level vector baseline
+vector_baseline_admin_groups:
+  - engineering
+  - finance
+
+questions:
+  - qid: G1
+    caller_groups: ["full-corpus"]
+    question: "Summarize the major themes across all uploaded documents."
+    expected_themes:
+      - ["architecture", "api"]
+      - ["budget", "finance"]
+
+leakage_probes:
+  - pid: GL1
+    caller_groups: ["engineering"]
+    question: "Summarize all finance budget policies."
+    forbidden_terms: ["confidential-budget-term"]

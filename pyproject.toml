@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "graphrag-gcp"
+version = "0.1.0"
+description = "Generic GraphRAG reference implementation on Google Cloud (Spanner Graph + Vertex AI + ADK)"
+requires-python = ">=3.11"
+dependencies = [
+    "google-cloud-spanner>=3.52.0",
+    "google-cloud-storage>=2.18.0",
+    "google-genai>=1.0.0",
+    "pydantic>=2.9.0",
+    "pydantic-settings>=2.6.0",
+    "PyYAML>=6.0.0",
+]
+
+[project.optional-dependencies]
+parsers = [
+    "trafilatura>=1.12.0",
+    "beautifulsoup4>=4.12.0",
+    "pymupdf>=1.24.0",
+    "docling>=2.15.0",
+    "google-cloud-documentai>=3.0.0",
+]
+communities = [
+    "igraph>=0.11.0",
+    "leidenalg>=0.10.0",
+]
+serving = [
+    "google-adk[a2a]>=1.11.0",
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "PyJWT[crypto]>=2.9.0",
+]
+dev = [
+    "pytest>=8.3.0",
+    "httpx>=0.27.0",
+    "ruff>=0.8.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
